@@ -29,8 +29,11 @@ export async function GET(
   }
 
   let conexion:
-    mariadb.Connection | null =
-    null;
+    Awaited<
+      ReturnType<
+        typeof mariadb.createConnection
+      >
+    > | null = null;
 
   try {
     const host =
@@ -54,12 +57,6 @@ export async function GET(
       process.env
         .DATABASE_NAME;
 
-    /*
-     * Comprobamos únicamente
-     * que existan las variables.
-     *
-     * NO devolvemos contraseñas.
-     */
     if (
       !host ||
       !user ||
@@ -102,8 +99,7 @@ export async function GET(
 
     /*
      * CONEXIÓN DIRECTA
-     *
-     * Sin Prisma.
+     * SIN PRISMA
      */
     conexion =
       await mariadb.createConnection({
@@ -164,13 +160,6 @@ export async function GET(
         etapa:
           "conexion",
 
-        /*
-         * Estos datos sirven
-         * para diagnóstico.
-         *
-         * Nunca devolvemos
-         * password ni URL.
-         */
         codigo:
           e.code || null,
 
