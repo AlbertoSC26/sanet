@@ -1,0 +1,197 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Cliente {
+  id       Int     @id @default(autoincrement())
+  nombre   String  @db.VarChar(150)
+  telefono String  @db.VarChar(30)
+  whatsapp String? @db.VarChar(30)
+  correo   String? @db.VarChar(150)
+
+  direccion  String  @db.VarChar(255)
+  localidad  String? @db.VarChar(100)
+  referencia String? @db.VarChar(255)
+
+  plan             String    @db.VarChar(100)
+  mensualidad      Decimal   @db.Decimal(10, 2)
+  diaCorte         Int
+  fechaInstalacion DateTime?
+  estado           String    @default("Activo") @db.VarChar(30)
+
+  ip            String? @db.VarChar(45)
+  mac           String? @db.VarChar(50)
+  pppoeUsuario  String? @db.VarChar(100)
+  pppoePassword String? @db.VarChar(255)
+  equipo        String? @db.VarChar(150)
+  serie         String? @db.VarChar(150)
+
+  notas String? @db.Text
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  mensualidades Mensualidad[]
+  asignacionesInventario InventarioAsignacion[]
+
+  @@map("clientes")
+}
+
+model Plan {
+  id          Int     @id @default(autoincrement())
+  nombre      String  @db.VarChar(100)
+  velocidad   Int
+  precio      Decimal @db.Decimal(10, 2)
+  descripcion String? @db.VarChar(255)
+  activo      Boolean @default(true)
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  @@map("planes")
+}
+
+model Mensualidad {
+  id               Int      @id @default(autoincrement())
+  clienteId        Int
+  periodo          String   @db.VarChar(20)
+  monto            Decimal  @db.Decimal(10, 2)
+  fechaVencimiento DateTime
+  estado           String   @default("Pendiente") @db.VarChar(30)
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  cliente Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+
+  pagos Pago[]
+
+  @@index([clienteId])
+  @@map("mensualidades")
+}
+
+model Pago {
+  id            Int      @id @default(autoincrement())
+  mensualidadId Int
+  monto         Decimal  @db.Decimal(10, 2)
+  metodo        String   @db.VarChar(50)
+  referencia    String?  @db.VarChar(150)
+  fechaPago     DateTime @default(now())
+  notas         String?  @db.Text
+
+  mensualidad Mensualidad @relation(fields: [mensualidadId], references: [id], onDelete: Cascade)
+
+  @@index([mensualidadId])
+  @@map("pagos")
+}
+
+model Usuario {
+  id           Int     @id @default(autoincrement())
+  nombre       String  @db.VarChar(150)
+  usuario      String  @unique @db.VarChar(100)
+  passwordHash String  @db.VarChar(255)
+  rol          String  @default("COBRADOR") @db.VarChar(30)
+  activo       Boolean @default(true)
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  sesiones Sesion[]
+
+  @@map("usuarios")
+}
+
+model Sesion {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique @db.VarChar(255)
+  usuarioId Int
+  expiraEn  DateTime
+  creadoEn  DateTime @default(now())
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@map("sesiones")
+}
+
+model InventarioItem {
+  id          Int     @id @default(autoincrement())
+  nombre      String  @db.VarChar(150)
+  tipo        String  @db.VarChar(80)
+  marca       String? @db.VarChar(100)
+  modelo      String? @db.VarChar(100)
+  numeroSerie String? @db.VarChar(150)
+  mac         String? @db.VarChar(50)
+
+  cantidad Int @default(1)
+
+  estado    String  @default("Disponible") @db.VarChar(50)
+  ubicacion String? @db.VarChar(150)
+  notas     String? @db.Text
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  movimientos  InventarioMovimiento[]
+  asignaciones InventarioAsignacion[]
+
+  @@map("inventario_items")
+}
+
+model InventarioMovimiento {
+  id           Int      @id @default(autoincrement())
+  inventarioId Int
+  tipo         String   @db.VarChar(30)
+  cantidad     Int
+  motivo       String?  @db.VarChar(255)
+  usuarioId    Int?
+  creadoEn     DateTime @default(now())
+
+  inventario InventarioItem @relation(fields: [inventarioId], references: [id], onDelete: Cascade)
+
+  @@index([inventarioId])
+  @@map("inventario_movimientos")
+}
+
+model InventarioAsignacion {
+  id           Int @id @default(autoincrement())
+  inventarioId Int
+  clienteId    Int
+
+  cantidad Int @default(1)
+
+  estado String @default("INSTALADO") @db.VarChar(30)
+
+  fechaAsignacion DateTime @default(now())
+  fechaRetiro     DateTime?
+
+  notas String? @db.Text
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  inventario InventarioItem @relation(fields: [inventarioId], references: [id], onDelete: Cascade)
+  cliente Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+
+  @@index([inventarioId])
+  @@index([clienteId])
+  @@map("inventario_asignaciones")
+}
+
+model IntentoLogin {
+  id             Int       @id @default(autoincrement())
+  clave          String    @unique @db.VarChar(64)
+  intentos       Int       @default(0)
+  ventanaInicio  DateTime  @default(now())
+  bloqueadoHasta DateTime?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  @@map("intentos_login")
+}
