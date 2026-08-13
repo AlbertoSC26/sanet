@@ -200,6 +200,28 @@ export default function Header({
     }
   }
 
+  /*
+   * ABRIR / CERRAR SIDEBAR MÓVIL
+   *
+   * Header y Sidebar son componentes
+   * separados, así que usamos un
+   * evento del navegador para
+   * comunicarlos.
+   */
+  function alternarSidebarMovil() {
+    window.dispatchEvent(
+      new CustomEvent(
+        "sanet:toggle-sidebar"
+      )
+    );
+
+    setMostrarUsuario(false);
+
+    setMostrarNotificaciones(
+      false
+    );
+  }
+
   const ahora = new Date();
 
   const vencidas =
@@ -245,7 +267,10 @@ export default function Header({
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 lg:hidden"
+          onClick={
+            alternarSidebarMovil
+          }
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 transition hover:bg-slate-50 lg:hidden"
           aria-label="Abrir menú"
         >
           <Menu size={20} />
@@ -545,6 +570,7 @@ export default function Header({
                   <Settings
                     size={17}
                   />
+
                   Configuración
                 </button>
               )}
